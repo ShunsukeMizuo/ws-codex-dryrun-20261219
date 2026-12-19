@@ -109,7 +109,7 @@ function requireMember(bool $staff = false): array
 function signIn(int $id, string $passwordHash): void
 {
     if (isset($_SESSION['member_id']) && $_SESSION['member_id'] !== $id) {
-        unset($_SESSION['cart'], $_SESSION['gift_wrap']);
+        unset($_SESSION['cart'], $_SESSION['gift_wrap'], $_SESSION['coupon_code']);
     }
     session_regenerate_id(true);
     unset($_SESSION['csrf'], $_SESSION['checkout']);
@@ -139,6 +139,16 @@ function failPage(int $code, string $message): never
 function yen(int $amount): string
 {
     return '¥' . number_format($amount);
+}
+
+function productSummary(array $pricing): void
+{
+    ?>
+    <p>商品合計 <b><?= yen((int) $pricing['subtotal']) ?></b></p>
+    <?php if (isset($pricing['coupon_code'])): ?>
+        <p>クーポン値引き（<?= h($pricing['coupon_code']) ?>） <b>−<?= yen((int) $pricing['discount']) ?></b></p>
+        <p>値引き後の商品合計 <b><?= yen($pricing['subtotal'] - $pricing['discount']) ?></b></p>
+    <?php endif;
 }
 
 function pageLinks(string $path, int $page, int $pages, array $params = []): void

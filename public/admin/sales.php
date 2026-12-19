@@ -6,10 +6,10 @@ requireMember(true);
 $months = query(
     "SELECT DATE_FORMAT(ordered_at, '%Y-%m') AS order_month,
             COUNT(*) AS order_count,
-            SUM(subtotal) AS product_total,
+            SUM(subtotal - discount) AS product_total,
             SUM(shipping) AS shipping_total,
             SUM(gift_fee) AS gift_total,
-            SUM(subtotal + shipping + gift_fee) AS payment_total
+            SUM(subtotal - discount + shipping + gift_fee) AS payment_total
      FROM orders
      GROUP BY order_month
      ORDER BY order_month DESC",
@@ -28,7 +28,7 @@ pageStart('月別売上集計');
             <tr>
                 <th scope="col">注文月</th>
                 <th scope="col">注文件数</th>
-                <th scope="col">商品合計</th>
+                <th scope="col">商品合計（値引き後）</th>
                 <th scope="col">送料合計</th>
                 <th scope="col">包装料合計</th>
                 <th scope="col">お支払い合計</th>
