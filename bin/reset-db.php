@@ -13,6 +13,14 @@ if (in_array('--if-empty', $argv, true)) {
     )->fetchAll(PDO::FETCH_COLUMN);
     if (in_array('orders', $tables, true)) {
         $pdo->exec('ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_fee INT UNSIGNED NOT NULL DEFAULT 0');
+        if (in_array('products', $tables, true)) {
+            $updated = query(
+                'UPDATE products SET tax_class = ?, revision = revision + 1
+                 WHERE id = ? AND name = ? AND category = ? AND tax_class = ?',
+                ['お酒', 7, '香川の地酒（720ml）', '地酒', '食品'],
+            )->rowCount();
+            echo "香川の地酒（720ml）の税区分を更新しました（{$updated}件）。\n";
+        }
         exit("注文テーブルの包装料列を確認しました。\n");
     }
     if ($tables) {
