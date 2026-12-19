@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/../src/web.php';
-require_once __DIR__ . '/../src/orders.php';
 $item = product(integer(input($_GET, 'id')) ?? 0);
 if (!$item) {
     failPage(404, '商品が見つかりません。');

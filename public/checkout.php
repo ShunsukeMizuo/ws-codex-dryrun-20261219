@@ -19,13 +19,17 @@ if (!$cart) {
     redirect('/cart.php');
 }
 $rows = cartRows($cart);
+$subtotal = 0;
+foreach ($rows as $row) {
+    $subtotal += $row['unit'] * $row['quantity'];
+}
 $address = input($_POST, 'address');
 $date = input($_POST, 'delivery_date');
 $note = input($_POST, 'note');
 $tomorrow = (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
 $error = '';
-$giftWrap = $_SESSION['gift_wrap'] ?? false;
 $notice = '';
+$giftWrap = $_SESSION['gift_wrap'] ?? false;
 if ($post) {
     $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
     if (empty($_SESSION['checkout']) || !hash_equals($_SESSION['checkout']['key'], $key)) {
@@ -33,7 +37,7 @@ if ($post) {
     } elseif (input($_POST, 'action') === 'preview' || (input($_POST, 'gift_wrap') === '1') !== $giftWrap) {
         $giftWrap = input($_POST, 'gift_wrap') === '1';
         $_SESSION['gift_wrap'] = $giftWrap;
-        $notice = '包装を反映しました。金額をご確認ください。';
+        $notice = '包装を反映しました。お支払い合計を確認してから注文を確定してください。';
     } elseif ($address === '' || mb_strlen($address) > 200 || mb_strlen($note) > 500) {
         $error = 'お届け先は200文字以内、配送メモは500文字以内で入力してください。';
     } elseif ($date !== '' && (!$parsed || $parsed->format('Y-m-d') !== $date || $date < $tomorrow)) {
@@ -58,7 +62,6 @@ if ($post) {
     }
 }
 $_SESSION['checkout'] = ['key' => bin2hex(random_bytes(16)), 'quote' => cartSignature($rows)];
-$amounts = cartAmounts($rows, $giftWrap);
 pageStart('注文手続き');
 ?>
 <a class="back" href="/cart.php">← カート</a>
@@ -70,13 +73,13 @@ pageStart('注文手続き');
         <p role="alert" class="error"><?= h($error) ?></p>
         <?php endif; ?>
         <?php if ($notice): ?><p role="status"><?= h($notice) ?></p><?php endif; ?>
-        <label>お歳暮用のし付きギフト包装
+        <label>ギフト包装
             <select name="gift_wrap">
                 <option value="0" <?= !$giftWrap ? 'selected' : '' ?>>包装なし</option>
-                <option value="1" <?= $giftWrap ? 'selected' : '' ?>>包装あり（1注文330円）</option>
+                <option value="1" <?= $giftWrap ? 'selected' : '' ?>>のし付き（1注文 <?= yen(giftFee(true)) ?>）</option>
             </select>
         </label>
-        <button name="action" value="preview" formnovalidate>包装を反映して合計を確認</button>
+        <button type="submit" name="action" value="preview" class="secondary" formnovalidate>包装を反映して合計を確認</button>
         <label>お届け先（架空の住所）
             <input name="address" maxlength="200" value="<?= h($address) ?>" required>
         </label>
@@ -86,15 +89,15 @@ pageStart('注文手続き');
         <label>配送メモ（任意）<textarea name="note" maxlength="500"><?= h($note) ?></textarea>
         </label>
         <p>決済方法は研修用ダミー決済です。</p>
-        <button>注文を確定する</button>
+        <button type="submit" name="action" value="confirm">注文を確定する</button>
     </form>
     <section class="summary">
         <h2>注文内容</h2><?php foreach ($rows as $row): ?><p><?= h($row['name']) ?> × <?= $row['quantity'] ?>
             <b><?= yen($row['unit'] * $row['quantity']) ?></b></p>
         <?php endforeach; ?>
-        <p>送料 <b><?= yen($amounts['shipping']) ?></b></p>
-        <p>のし付きギフト包装 <b><?= yen($amounts['giftFee']) ?></b></p>
-        <p>お支払い合計 <strong><?= yen($amounts['total']) ?></strong></p>
+        <p>送料 <b><?= yen(shippingFee($subtotal)) ?></b></p>
+        <p>のし付きギフト包装 <b><?= yen(giftFee($giftWrap)) ?></b></p>
+        <p>お支払い合計 <strong><?= yen($subtotal + shippingFee($subtotal) + giftFee($giftWrap)) ?></strong></p>
     </section>
 </div>
 <?php pageEnd(); ?>

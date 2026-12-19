@@ -6,26 +6,18 @@ require __DIR__ . '/../src/payment.php';
 require __DIR__ . '/../database/review-orders.php';
 date_default_timezone_set('Asia/Tokyo');
 $pdo = db();
-if (in_array('--if-empty', $argv, true)) {
-    $tables = query(
-        "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()
-         AND table_name IN ('members', 'products', 'orders', 'order_items')",
-    )->fetchAll(PDO::FETCH_COLUMN);
-    if (in_array('orders', $tables, true)) {
-        $pdo->exec('ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_fee INT UNSIGNED NOT NULL DEFAULT 0');
-        if (in_array('products', $tables, true)) {
-            $updated = query(
-                'UPDATE products SET tax_class = ?, revision = revision + 1
-                 WHERE id = ? AND name = ? AND category = ? AND tax_class = ?',
-                ['お酒', 7, '香川の地酒（720ml）', '地酒', '食品'],
-            )->rowCount();
-            echo "香川の地酒（720ml）の税区分を更新しました（{$updated}件）。\n";
-        }
-        exit("注文テーブルの包装料列を確認しました。\n");
-    }
-    if ($tables) {
-        throw new RuntimeException('店舗テーブルが一部存在するため、初期化を中止しました。');
-    }
+if (
+    in_array('--if-empty', $argv, true) &&
+    query(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'members'",
+    )->fetchColumn() &&
+    query('SELECT COUNT(*) FROM members WHERE is_staff = 1')->fetchColumn()
+) {
+    // 既存の店舗にも包装料の列を追加する。過去の注文の包装料は0円。
+    $pdo->exec('ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_fee INT UNSIGNED NOT NULL DEFAULT 0');
+    // 第2部で作った注文を残し、見本の地酒の登録ミスだけを訂正する。
+    query("UPDATE products SET tax_class='お酒', revision=revision+1 WHERE id=7 AND name='香川の地酒（720ml）' AND tax_class='食品'");
+    exit("初期データを確認しました。\n");
 }
 $passfile = storageDir() . '/staff-password';
 if (!is_file($passfile)) {
