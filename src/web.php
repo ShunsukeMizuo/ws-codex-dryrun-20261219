@@ -148,6 +148,9 @@ function productSummary(array $pricing): void
     <?php if (isset($pricing['coupon_code'])): ?>
         <p>クーポン値引き（<?= h($pricing['coupon_code']) ?>） <b>−<?= yen((int) $pricing['discount']) ?></b></p>
         <p>値引き後の商品合計 <b><?= yen($pricing['subtotal'] - $pricing['discount']) ?></b></p>
+    <?php endif; ?>
+    <?php if (!empty($pricing['cold_fee'])): ?>
+        <p>クール便料金 <b><?= yen((int) $pricing['cold_fee']) ?></b></p>
     <?php endif;
 }
 

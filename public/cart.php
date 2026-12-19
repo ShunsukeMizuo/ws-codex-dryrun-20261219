@@ -86,11 +86,11 @@ pageStart('カート');
     <?php productSummary($pricing); ?>
     <p>送料 <b><?= yen($pricing['shipping']) ?></b></p>
     <?php if ($pricing['shipping'] === 0): ?>
-        <p>送料無料です。</p>
+        <p>通常送料は無料です。</p>
     <?php elseif ($pricing['coupon_code'] === null): ?>
-        <p>あと<?= number_format(FREE_SHIPPING_THRESHOLD - $pricing['subtotal']) ?>円で送料無料です。</p>
+        <p>あと<?= number_format(FREE_SHIPPING_THRESHOLD - $pricing['subtotal']) ?>円で通常送料が無料になります。</p>
     <?php else: ?>
-        <p>値引き後の商品合計が<?= number_format(FREE_SHIPPING_THRESHOLD) ?>円以上で送料無料です。</p>
+        <p>値引き後の商品合計が<?= number_format(FREE_SHIPPING_THRESHOLD) ?>円以上で通常送料が無料になります。</p>
     <?php endif; ?>
     <?php if ($pricing['gift_fee']): ?><p>のし付きギフト包装 <b><?= yen($pricing['gift_fee']) ?></b></p><?php endif; ?>
     <p>お支払い合計 <strong><?= yen(orderTotal($pricing)) ?></strong></p>

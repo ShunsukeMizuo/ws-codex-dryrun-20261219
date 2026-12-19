@@ -21,17 +21,23 @@ function shippingFee(int $subtotal): int
 
 function orderTotal(array $order): int
 {
-    return $order['subtotal'] - ($order['discount'] ?? 0) + $order['shipping'] + ($order['gift_fee'] ?? 0);
+    return $order['subtotal'] - ($order['discount'] ?? 0)
+        + $order['shipping'] + ($order['cold_fee'] ?? 0) + ($order['gift_fee'] ?? 0);
 }
 
 function cartPricing(array $rows, bool $giftWrap, ?string $couponCode): array
 {
+    if ($couponCode === '') {
+        $couponCode = null;
+    }
     if ($couponCode !== null && $couponCode !== COUPON_CODE) {
         throw new DomainException('クーポンコードを確認してください。');
     }
     $subtotal = 0;
     $eligible = 0;
+    $hasChilled = false;
     foreach ($rows as $row) {
+        $hasChilled = $hasChilled || $row['chilled'];
         $line = $row['unit'] * $row['quantity'];
         $subtotal += $line;
         if ($row['tax_class'] !== 'お酒') {
@@ -44,6 +50,7 @@ function cartPricing(array $rows, bool $giftWrap, ?string $couponCode): array
         'coupon_code' => $couponCode,
         'discount' => $discount,
         'shipping' => shippingFee($subtotal - $discount),
+        'cold_fee' => $hasChilled ? 330 : 0,
         'gift_fee' => giftFee($giftWrap),
     ];
 }
