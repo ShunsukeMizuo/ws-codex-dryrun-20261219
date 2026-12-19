@@ -6,14 +6,18 @@ require __DIR__ . '/../src/payment.php';
 require __DIR__ . '/../database/review-orders.php';
 date_default_timezone_set('Asia/Tokyo');
 $pdo = db();
-if (
-    in_array('--if-empty', $argv, true) &&
-    query(
-        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'members'",
-    )->fetchColumn() &&
-    query('SELECT COUNT(*) FROM members WHERE is_staff = 1')->fetchColumn()
-) {
-    exit("初期データを確認しました。\n");
+if (in_array('--if-empty', $argv, true)) {
+    $tables = query(
+        "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()
+         AND table_name IN ('members', 'products', 'orders', 'order_items')",
+    )->fetchAll(PDO::FETCH_COLUMN);
+    if (in_array('orders', $tables, true)) {
+        $pdo->exec('ALTER TABLE orders ADD COLUMN IF NOT EXISTS gift_fee INT UNSIGNED NOT NULL DEFAULT 0');
+        exit("注文テーブルの包装料列を確認しました。\n");
+    }
+    if ($tables) {
+        throw new RuntimeException('店舗テーブルが一部存在するため、初期化を中止しました。');
+    }
 }
 $passfile = storageDir() . '/staff-password';
 if (!is_file($passfile)) {

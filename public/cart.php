@@ -57,14 +57,15 @@ pageStart('カート');
         <button name="action" value="remove" class="link" formnovalidate>削除</button>
     </form>
 </article>
-<?php endforeach; $shipping = shippingFee($subtotal); ?>
+<?php endforeach; $amounts = cartAmounts($rows, $_SESSION['gift_wrap'] ?? false); $shipping = $amounts['shipping']; ?>
 <section class="summary">
     <p>商品合計 <b><?= yen($subtotal) ?></b></p>
     <p>送料 <b><?= yen($shipping) ?></b></p>
     <?php if ($shipping > 0): ?>
     <p>あと<?= number_format(5000 - $subtotal) ?>円で送料無料</p>
     <?php endif; ?>
-    <p>お支払い合計 <strong><?= yen($subtotal + $shipping) ?></strong></p>
+    <p>のし付きギフト包装 <b><?= yen($amounts['giftFee']) ?></b></p>
+    <p>お支払い合計 <strong><?= yen($amounts['total']) ?></strong></p>
     <a class="button" href="/checkout.php">注文手続きへ</a>
 </section>
 <?php endif; pageEnd(); ?>
